@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Saarthi AI</string>
+    <string name="tagline_subtitle">Your A-to-Z Personal AI, Memory &amp; Phone Commander</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_in_subtitle">Connect your Google account so Saarthi remembers every conversation, goal, and habit forever.</string>
+    <string name="tab_saarthi">Saarthi</string>
+    <string name="tab_control">Control</string>
+    <string name="tab_memory">Memory</string>
+    <string name="tab_studio">Studio</string>
+    <string name="error_mic_permission">Microphone permission is needed to listen to your voice commands.</string>
+    <string name="error_speech_unavailable">Speech recognition is not available on this device.</string>
+    <string name="cd_saarthi_avatar">Saarthi AI Companion Avatar</string>
+    <string name="cd_hero_banner">Saarthi AI Decorative Banner</string>
+    <string name="cd_voice_mic">Speak voice command</string>
+    <string name="cd_attach_photo">Attach photo for AI vision analysis</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_toggle_tts">Toggle voice reply</string>
+</resources>

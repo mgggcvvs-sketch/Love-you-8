@@ -1,0 +1,178 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.preferredLanguage in ['HINGLISH', 'HINDI', 'ENGLISH'] &&
+             data.mentorTone in ['BALANCED', 'STRICT', 'GENTLE'] &&
+             data.lastActiveEpochMs is int && data.lastActiveEpochMs >= 0 &&
+             data.totalCheckIns is int && data.totalCheckIns >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMemoryItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 1500 &&
+             data.category in ['PERSONAL', 'GOAL', 'HABIT', 'MONEY', 'CORRECTION', 'REMINDER'] &&
+             data.importance is int && data.importance >= 1 && data.importance <= 5 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.role in ['USER', 'MODEL'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+             (!('actionLabel' in data) || (data.actionLabel is string && data.actionLabel.size() >= 1 && data.actionLabel.size() <= 120)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidTaskItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+             data.completed is bool &&
+             data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFinanceEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.amountInr is int && data.amountInr >= 0 && data.amountInr <= 1000000000 &&
+             data.entryType in ['INCOME', 'EXPENSE', 'SAVING_GOAL'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAppBlueprint(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 100 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000 &&
+             data.featuresText is string && data.featuresText.size() >= 1 && data.featuresText.size() <= 4000 &&
+             data.techPlan is string && data.techPlan.size() >= 1 && data.techPlan.size() <= 4000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'mentorTone', 'lastActiveEpochMs', 'totalCheckIns', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'preferredLanguage', 'mentorTone', 'lastActiveEpochMs', 'totalCheckIns', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'mentorTone', 'lastActiveEpochMs', 'totalCheckIns', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'detail', 'category', 'importance', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'detail', 'category', 'importance', 'createdAt', 'updatedAt']) &&
+                         isValidMemoryItem(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(memoryId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMemoryItem(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'detail', 'category', 'importance', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'text', 'actionLabel', 'createdAt']) &&
+                         isValidChatMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'completed', 'priority', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'note', 'completed', 'priority', 'createdAt', 'updatedAt']) &&
+                         isValidTaskItem(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTaskItem(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'note', 'completed', 'priority', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /finance_entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'amountInr', 'entryType', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'amountInr', 'entryType', 'createdAt']) &&
+                         isValidFinanceEntry(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /blueprints/{blueprintId} {
+        allow get: if isOwner(userId) && isValidId(blueprintId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(blueprintId) &&
+                         incoming().keys().hasAll(['userId', 'appName', 'summary', 'featuresText', 'techPlan', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'appName', 'summary', 'featuresText', 'techPlan', 'createdAt']) &&
+                         isValidAppBlueprint(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(blueprintId);
+      }
+    }
+  }
+}

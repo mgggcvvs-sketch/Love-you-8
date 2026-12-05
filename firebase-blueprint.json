@@ -1,0 +1,116 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences, mentor tone, and last active timestamp for proactive check-ins.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "preferredLanguage": { "type": "string", "enum": ["HINGLISH", "HINDI", "ENGLISH"] },
+        "mentorTone": { "type": "string", "enum": ["BALANCED", "STRICT", "GENTLE"] },
+        "lastActiveEpochMs": { "type": "integer", "description": "Last active epoch time in milliseconds." },
+        "totalCheckIns": { "type": "integer", "description": "Number of check-ins." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "mentorTone", "lastActiveEpochMs", "totalCheckIns", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Persistent long-term memory entry recalled across sessions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "detail": { "type": "string" },
+        "category": { "type": "string", "enum": ["PERSONAL", "GOAL", "HABIT", "MONEY", "CORRECTION", "REMINDER"] },
+        "importance": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "detail", "category", "importance", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persistent assistant conversation turn.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "MODEL"] },
+        "text": { "type": "string" },
+        "actionLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "text", "createdAt"]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "User task or accountability item managed by Saarthi.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "note": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "completed", "priority", "createdAt", "updatedAt"]
+    },
+    "FinanceEntry": {
+      "title": "FinanceEntry",
+      "description": "Personal income, expense, or saving goal entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "entryType": { "type": "string", "enum": ["INCOME", "EXPENSE", "SAVING_GOAL"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "amountInr", "entryType", "createdAt"]
+    },
+    "AppBlueprint": {
+      "title": "AppBlueprint",
+      "description": "AI-generated app or project blueprint saved for the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "appName": { "type": "string" },
+        "summary": { "type": "string" },
+        "featuresText": { "type": "string" },
+        "techPlan": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "appName", "summary", "featuresText", "techPlan", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and proactive check-in tracking."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "User's long-term persistent AI memories."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Persistent conversation history between user and Saarthi AI."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "User goals and action checklist."
+    },
+    "/users/{userId}/finance_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/FinanceEntry" },
+      "description": "User income, expenses, and saving goals."
+    },
+    "/users/{userId}/blueprints/{blueprintId}": {
+      "schema": { "$ref": "#/entities/AppBlueprint" },
+      "description": "Saved AI app and business blueprints."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Saarthi AI",
+  "description": "Personal bilingual Hindi & English AI assistant with long-term memory, proactive check-ins, life & money mentoring, app building blueprints, and real Android device controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
